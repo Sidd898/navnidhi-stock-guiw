@@ -1,0 +1,34 @@
+# Render Blueprint — Navnidhi Stock Management backend (FastAPI + PostgreSQL)
+# Frontend is hosted on Vercel (frontend/ with vercel.json /api rewrite pointing here).
+# Secrets use sync: false (entered in Render dashboard or set by deploy script, never committed).
+services:
+  - type: web
+    name: navnidhi-stock-api
+    runtime: python
+    region: singapore
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips=*
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.18"
+      - key: NAVNIDHI_DB_URL
+        sync: false          # Direct Neon PostgreSQL URL (postgresql://... with sslmode=require)
+      - key: GEMINI_API_KEY
+        sync: false          # Auto-restores AI brain on fresh disk after Free-instance restarts
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false          # Initial admin password for the fresh database
+
+# --- Optional paid upgrade (makes uploaded Excel files & workbooks survive Free idle spin-downs) ---
+# Change `plan: free` above to `plan: 0.5c-512mb` ($7/month) and add:
+#     disk:
+#       name: navnidhi-data
+#       mountPath: /var/data/navnidhi
+#       sizeGB: 5            # $1.25/month ($0.25/GB)
+# plus one extra envVar:
+#       - key: NAVNIDHI_DATA_DIR
+#         value: /var/data/navnidhi

@@ -1,0 +1,278 @@
+@import "tailwindcss";
+@import "./theme-dark.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-brand-50: #eef4fb;
+  --color-brand-100: #d6e4f4;
+  --color-brand-200: #adc8e8;
+  --color-brand-300: #84a9d6;
+  --color-brand-400: #4f84c2;
+  --color-brand-500: #2563a8;
+  --color-brand-600: #1d4f88;
+  --color-brand-700: #173f6d;
+  --color-brand-800: #123257;
+  --color-brand-900: #0f2a4a;
+  --color-brand-950: #0a1c33;
+}
+
+html, body, #root { height: 100%; }
+body { @apply text-slate-800 antialiased; font-feature-settings: "cv11", "ss01"; }
+.tabular { font-variant-numeric: tabular-nums; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ------------------------------------------------------------------ motion */
+@property --ai-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes row-flash { from { background-color: #e0f2fe; } to { background-color: transparent; } }
+@keyframes live-ping { 75%, 100% { transform: scale(2.2); opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes ai-spin { to { --ai-angle: 360deg; } }
+@keyframes ai-shimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+@keyframes dot-bounce { 0%, 80%, 100% { transform: scale(.6); opacity: .4; } 40% { transform: scale(1); opacity: 1; } }
+
+.page-enter { animation: fade-up .45s cubic-bezier(.2,.7,.2,1) both; }
+.stagger > * { animation: fade-up .55s cubic-bezier(.2,.7,.2,1) both; }
+.stagger > *:nth-child(1) { animation-delay: .03s; } .stagger > *:nth-child(2) { animation-delay: .08s; }
+.stagger > *:nth-child(3) { animation-delay: .13s; } .stagger > *:nth-child(4) { animation-delay: .18s; }
+.stagger > *:nth-child(5) { animation-delay: .23s; } .stagger > *:nth-child(6) { animation-delay: .28s; }
+.stagger > *:nth-child(7) { animation-delay: .33s; } .stagger > *:nth-child(8) { animation-delay: .38s; }
+.stagger > *:nth-child(n+9) { animation-delay: .42s; }
+.animate-pop { animation: pop-in .32s cubic-bezier(.2,.7,.2,1) both; }
+.animate-fade { animation: fade-in .25s ease-out both; }
+.row-flash { animation: row-flash 2.4s ease-out both; }
+.live-ping { animation: live-ping 1.6s cubic-bezier(0, 0, .2, 1) infinite; }
+
+/* Gemini-style glowing border for the floating AI bar */
+.ai-glow { position: relative; isolation: isolate; }
+.ai-glow::before, .ai-glow::after {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit; z-index: -1;
+  background: conic-gradient(from var(--ai-angle), #4285f4, #9b72cb, #d96570, #f4b400, #34a853, #4285f4);
+  animation: ai-spin 4s linear infinite;
+}
+.ai-glow::after { inset: -6px; filter: blur(14px); opacity: .45; transition: opacity .3s; }
+.ai-glow:focus-within::after, .ai-glow.is-active::after { opacity: .85; }
+.ai-glow.is-busy::before, .ai-glow.is-busy::after { animation-duration: 1.1s; }
+.ai-text { background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570, #9b72cb, #4285f4); background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: ai-shimmer 3s linear infinite; }
+.typing-dot { animation: dot-bounce 1.2s infinite ease-in-out both; }
+
+/* Gemini-style streamed answers */
+@keyframes word-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
+@keyframes caret-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.82); } }
+.stream-word { animation: word-in .5s cubic-bezier(.2,.7,.2,1) both; }
+.stream-caret { display: inline-block; width: .62em; height: .62em; margin-left: .3em; border-radius: 9999px; vertical-align: .02em;
+  background: linear-gradient(135deg, #4285f4, #9b72cb, #d96570); animation: caret-pulse .9s ease-in-out infinite; }
+.stream-reveal > * { animation: fade-up .5s cubic-bezier(.2,.7,.2,1) both; }
+.stream-reveal > *:nth-child(2) { animation-delay: .08s; }
+.stream-reveal > *:nth-child(3) { animation-delay: .16s; }
+.stream-reveal > *:nth-child(n+4) { animation-delay: .24s; }
+.stream-reveal .space-y-3 > * { animation: fade-up .55s cubic-bezier(.2,.7,.2,1) both; }
+.stream-reveal .space-y-3 > *:nth-child(2) { animation-delay: .12s; }
+.stream-reveal .space-y-3 > *:nth-child(3) { animation-delay: .24s; }
+.stream-reveal .space-y-3 > *:nth-child(n+4) { animation-delay: .34s; }
+
+/* Splash */
+@keyframes splash-draw { to { stroke-dashoffset: 0; } }
+@keyframes splash-fill { to { fill-opacity: 1; } }
+@keyframes splash-letter { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes splash-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes splash-ring { 0% { transform: scale(.6); opacity: .6; } 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; transform: scale(1.04); } }
+/* Sign-in name splash (typographic) */
+@keyframes type-rise { from { transform: translateY(110%) rotate(4deg); } to { transform: none; } }
+@keyframes type-track { from { letter-spacing: .62em; } to { letter-spacing: .16em; } }
+@keyframes type-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes type-shine { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+@keyframes type-caret { 50% { opacity: 0; } }
+@keyframes type-out { to { opacity: 0; visibility: hidden; transform: translateY(-14px); } }
+.type-word { animation: type-track 1.5s .15s cubic-bezier(.16,1,.3,1) both; }
+.type-letter { display: inline-block; animation: type-rise .8s cubic-bezier(.16,1,.3,1) both; }
+.type-shine {
+  background: linear-gradient(105deg, transparent 38%, rgba(186,230,253,.95) 50%, transparent 62%) no-repeat;
+  background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: type-shine 1.25s 1.25s ease-in-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* ------------------------------------------------------------------ RM module */
+@keyframes toast-in { from { opacity: 0; transform: translateX(16px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(16px); } }
+@keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes coil-flip { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes combo-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes loading-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(400%); } }
+@keyframes sheen { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+@keyframes field-msg { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+.toast-in { animation: toast-in .28s cubic-bezier(.2,.7,.2,1) both; }
+.toast-out { animation: toast-out .25s ease-in both; }
+.drawer-in { animation: drawer-in .32s cubic-bezier(.2,.7,.2,1) both; }
+.coil-flip { animation: coil-flip .3s cubic-bezier(.2,.7,.2,1) both; }
+.combo-pop { animation: combo-pop .14s ease-out both; }
+.loading-bar { animation: loading-bar 1.1s ease-in-out infinite; }
+.field-msg { animation: field-msg .18s ease-out both; }
+/* brushed-steel sheen used on dark industrial panels */
+.steel-sheen {
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255,255,255,.07) 45%, transparent 60%) 0 0 / 200% 100%,
+    repeating-linear-gradient(90deg, rgba(255,255,255,.015) 0 1px, transparent 1px 3px);
+  animation: sheen 9s linear infinite;
+}
+
+/* sidebar menu scrolls on short screens */
+.sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent; }
+.sidebar-scroll::-webkit-scrollbar { width: 6px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 9999px; }
+
+/* Voice assistant */
+@keyframes voice-ring { 0% { transform: scale(.85); opacity: .9; } 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes voice-bar { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
+.voice-ring { animation: voice-ring 1.6s cubic-bezier(.2,.6,.3,1) infinite; }
+.voice-ring-slow { animation-duration: 2.6s; }
+.voice-bar { transform-origin: center; animation: voice-bar .9s ease-in-out infinite; }
+.ai-glow.is-voice::after { opacity: calc(.75 + var(--voice-lvl, .3) * .25); inset: calc(-6px - var(--voice-lvl, .3) * 10px); filter: blur(calc(14px + var(--voice-lvl, .3) * 10px)); }
+.ai-glow.is-voice::before { inset: -3px; }
+@media (prefers-reduced-motion: reduce) { .voice-ring, .voice-bar { animation: none; } }
+
+/* workbook editor: Excel-style "marching ants" around a copied / cut range */
+.nv-clip {
+  background-image:
+    linear-gradient(90deg, #1d4f88 50%, transparent 50%), linear-gradient(90deg, #1d4f88 50%, transparent 50%),
+    linear-gradient(0deg, #1d4f88 50%, transparent 50%), linear-gradient(0deg, #1d4f88 50%, transparent 50%);
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  background-size: 8px 2px, 8px 2px, 2px 8px, 2px 8px;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  animation: nv-ants 0.6s linear infinite;
+}
+@keyframes nv-ants {
+  to { background-position: 8px 0, -8px 100%, 0 -8px, 100% 8px; }
+}
+
+/* ------------------------------------------------------------------ dark theme (colour remap: theme-dark.css) */
+:root { --dk-surface: #0f1a2e; --dk-sunken: #0b1424; --dk-raised: #16233b; --dk-raised-2: #1f2e4a; }
+html.dark body { background-color: #070d1a; color: #dbe3ee; }
+html.dark ::-webkit-scrollbar-thumb { background: #2a3a55; background-clip: content-box; border: 2px solid transparent; }
+html.dark .shadow-sm, html.dark .shadow-md, html.dark .shadow-lg, html.dark .shadow-xl { --tw-shadow-color: rgba(0,0,0,.45); }
+html.dark .ring-black\/5 { --tw-ring-color: rgba(148,163,184,.14); }
+html.dark input:not([type=checkbox]):not([type=radio]):not([type=range]), html.dark select, html.dark textarea { color: #e2e8f0; }
+html.dark kbd { color-scheme: dark; }
+html.dark .recharts-cartesian-grid line { stroke: rgba(148,163,184,.14); }
+html.dark .recharts-text, html.dark .recharts-cartesian-axis-tick-value { fill: #8e9bb0; }
+html.dark .recharts-default-tooltip { background-color: #111c31 !important; border-color: rgba(148,163,184,.2) !important; color: #e2e8f0; }
+html.dark .recharts-tooltip-cursor { fill: rgba(148,163,184,.08); }
+html.dark .nv-sheet-light { color-scheme: light; }
+
+/* ── Responsive top bar (TopBar.jsx steps down levels until it fits) ── */
+header[data-labels="0"] .hdr-label { display: none; }
+.hdr-stock-compact .hdr-stock-label { display: none; }
+.more-row:not(:has(> :nth-child(2))) { display: none; }
+/* safety net: nothing may make the whole app scroll sideways (wide tables scroll inside their own box) */
+html, body { overflow-x: clip; }
+/* grid cells may shrink below their content's width (long text truncates / tables scroll inside) instead of
+   stretching the page sideways on phones; an explicit min-w-* utility on a cell still wins */
+@layer base {
+  .grid > * { min-width: 0; }
+  /* very long words (paths, file names, ids) wrap instead of pushing the page wider */
+  body { overflow-wrap: break-word; }
+}
+
+/* ── Tab rows scroll by swipe / wheel / arrow keys without showing a scrollbar ── */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* ──────────────────────────────────────────────── glassmorphism (static — nothing moves)
+   A soft coloured backdrop sits behind the app; cards, panels, menus, the top bar, the tab strip and
+   the sidebar are frosted glass over it. Colours/opacity only — no sizes change, so the responsive
+   layout is untouched. Falls back to solid surfaces when the browser can't blur or the user asks
+   the system for less transparency. */
+:root {
+  --gl-bg: #edf2f9;
+  --gl-card: rgba(255,255,255,.52);
+  --gl-card-2: rgba(255,255,255,.60);
+  --gl-pop: rgba(255,255,255,.86);
+  --gl-modal: rgba(255,255,255,.92);
+  --gl-edge: rgba(255,255,255,.78);
+  --gl-hi: rgba(255,255,255,.75);
+  --gl-shadow: 0 10px 30px -16px rgba(15,23,42,.22), 0 1px 2px rgba(15,23,42,.05);
+  --gl-bar: rgba(255,255,255,.58);
+  --gl-strip: rgba(255,255,255,.34);
+  --gl-tab: rgba(255,255,255,.72);
+  --gl-blur: blur(18px) saturate(170%);
+}
+html.dark {
+  --gl-bg: #070d1a;
+  --gl-card: rgba(15,26,46,.50);
+  --gl-card-2: rgba(17,29,51,.62);
+  --gl-pop: rgba(16,27,48,.88);
+  --gl-modal: rgba(14,24,43,.94);
+  --gl-edge: rgba(148,163,184,.16);
+  --gl-hi: rgba(255,255,255,.06);
+  --gl-shadow: 0 12px 34px -16px rgba(0,0,0,.7), 0 1px 2px rgba(0,0,0,.3);
+  --gl-bar: rgba(9,16,31,.58);
+  --gl-strip: rgba(9,16,31,.38);
+  --gl-tab: rgba(17,29,51,.78);
+}
+html body, html.dark body {
+  background-color: var(--gl-bg);
+  background-image:
+    radial-gradient(48rem 32rem at 6% -8%, rgba(56,189,248,.42), transparent 62%),
+    radial-gradient(40rem 30rem at 100% 4%, rgba(129,140,248,.36), transparent 60%),
+    radial-gradient(46rem 36rem at 72% 108%, rgba(45,212,191,.30), transparent 62%),
+    radial-gradient(30rem 24rem at 18% 92%, rgba(244,114,182,.20), transparent 60%);
+  background-attachment: fixed;
+}
+html.dark body {
+  background-image:
+    radial-gradient(48rem 32rem at 6% -8%, rgba(37,99,235,.38), transparent 62%),
+    radial-gradient(40rem 30rem at 100% 4%, rgba(124,58,237,.30), transparent 60%),
+    radial-gradient(46rem 36rem at 72% 108%, rgba(13,148,136,.24), transparent 62%),
+    radial-gradient(30rem 24rem at 18% 92%, rgba(219,39,119,.14), transparent 60%);
+}
+
+/* cards & panels (every rounded white surface) */
+.rounded-xl.bg-white, .rounded-2xl.bg-white {
+  background-color: var(--gl-card);
+  -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
+  box-shadow: inset 0 1px 0 var(--gl-hi), var(--gl-shadow);
+}
+.rounded-2xl.bg-white { background-color: var(--gl-card-2); }
+.rounded-xl.bg-white.border-slate-200, .rounded-2xl.bg-white.border-slate-200 { border-color: var(--gl-edge); }
+/* glass inside glass: no second blur (cheaper, and it looks the same) */
+:is(.rounded-xl, .rounded-2xl).bg-white :is(.rounded-xl, .rounded-2xl).bg-white { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* menus / popovers and dialogs stay easy to read */
+.animate-pop.bg-white, .animate-pop .rounded-xl.bg-white { background-color: var(--gl-pop); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
+.fixed :is(.rounded-xl, .rounded-2xl).bg-white, .fixed:is(.rounded-xl, .rounded-2xl).bg-white { background-color: var(--gl-modal); }
+.animate-pop.shadow-xl { box-shadow: inset 0 1px 0 var(--gl-hi), 0 24px 48px -18px rgba(15,23,42,.35), 0 2px 6px rgba(15,23,42,.08); }
+
+/* top bar, tab strip, sidebar — the blur sits on a ::before layer so pop-up menus inside these bars
+   (position: fixed) still line up with the screen, not with the bar */
+.nv-topbar, .nv-tabstrip { background-color: transparent !important; isolation: isolate; border-bottom-color: var(--gl-edge) !important; }
+.nv-tabstrip { position: relative; }
+.nv-topbar::before, .nv-tabstrip::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-color: var(--gl-bar); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
+}
+.nv-topbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.nv-tabstrip::before { background-color: var(--gl-strip); }
+.nv-tabstrip [role="tab"].bg-white { background-color: var(--gl-tab); }
+.nv-sidebar { background-color: rgba(6,20,43,.90) !important; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+html.dark .nv-sidebar { background-color: rgba(4,10,22,.86) !important; }
+
+/* solid fallback */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --gl-card: rgba(255,255,255,.94); --gl-card-2: #fff; --gl-bar: rgba(255,255,255,.95); --gl-strip: rgba(241,245,249,.95); }
+  html.dark { --gl-card: #0f1a2e; --gl-card-2: #0f1a2e; --gl-bar: #0b1424; --gl-strip: #0b1424; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --gl-card: #fff; --gl-card-2: #fff; --gl-pop: #fff; --gl-bar: #fff; --gl-strip: #f1f5f9; }
+  html.dark { --gl-card: #0f1a2e; --gl-card-2: #0f1a2e; --gl-pop: #111c31; --gl-bar: #0b1424; --gl-strip: #0b1424; }
+}

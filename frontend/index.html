@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Navnidhi · Stock Management</title>
+  </head>
+  <script>
+    // theme (lib/theme.js) before the first paint: no white flash in the dark theme
+    try {
+      var d = localStorage.getItem('nv.theme') === 'dark'
+      if (d) document.documentElement.classList.add('dark')
+      document.documentElement.style.colorScheme = d ? 'dark' : 'light'
+    } catch (e) {}
+  </script>
+  <body class="bg-slate-50">
+    <div id="boot" style="position:fixed;inset:0;z-index:99;background:radial-gradient(1200px 600px at 50% 38%,#173f6d 0%,#0f2a4a 45%,#0a1c33 100%)"></div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

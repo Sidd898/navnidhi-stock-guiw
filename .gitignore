@@ -1,0 +1,16 @@
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+backend/.pgdata/
+backend/data/uploads/
+backend/data/parsed/
+.env
+backend/data/rm_workbooks
+backend/local_settings.bat
+backend/.venv/
+backend/data/work_orders/
+
+# AI keys, settings, session uploads & parsed stock data — never commit to Git
+backend/data/
+.vercel/
