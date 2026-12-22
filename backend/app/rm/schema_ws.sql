@@ -392,5 +392,15 @@ CREATE TABLE IF NOT EXISTS sheet_edits (
 );
 CREATE INDEX IF NOT EXISTS ix_sheet_edits ON sheet_edits (workbook, id DESC);
 
+-- Persistent backup of session files (uploaded workbooks, parsed JSON, live workbooks, manifest.json).
+-- Lets work sessions rebuild backend/data/sessions/<id>/ after an ephemeral host disk is wiped (e.g. Render Free).
+CREATE TABLE IF NOT EXISTS session_file_backups (
+    relpath     text PRIMARY KEY,
+    content_gz  bytea NOT NULL,
+    size        integer NOT NULL,
+    sha256      text NOT NULL,
+    updated_at  timestamptz NOT NULL DEFAULT now()
+);
+
 -- production reports → FG was removed; drop its table from sessions created while it existed
 DROP TABLE IF EXISTS prod_reports;

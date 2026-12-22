@@ -157,6 +157,13 @@ def _ensure_ready(sid: str):
                 _apply_ws_ddl(c, schema_of(sid))
             c._nv_path = None                 # search_path was changed: re-point on next use
         dir_of(sid).mkdir(parents=True, exist_ok=True)
+        # Rebuild uploads/, parsed/, manifest.json and rm_workbooks/ from PostgreSQL if the host's local
+        # filesystem was wiped (e.g. Render Free sleep/restart). Runs before _session_boot hooks & requests.
+        try:
+            from . import persist
+            persist.restore_session_from_db(sid)
+        except Exception:  # noqa: BLE001
+            log.exception("session files restore from PostgreSQL failed (%s)", sid)
         _ready.add(sid)
     if _first_use_hooks:
         sess = get(sid)
@@ -322,6 +329,18 @@ def stats(sid: str) -> dict:
                snapshot=max((f["date"] for f in files), default=None),
                rm_entries=0, work_orders=0, fg_entries=0, dispatches=0, sheet_edits=0)
     schema = schema_of(sid)
+    backed_up_files = 0
+    if not files:
+        # Local manifest missing (e.g. host disk reset since upload): count backed-up uploads in PostgreSQL
+        # so Work Sessions and Copy previous session still see this session's files.
+        try:
+            with _raw_conn() as c:
+                r = c.execute(f'SELECT count(*) AS n FROM "{schema}"."session_file_backups" WHERE relpath LIKE %s',
+                              ("uploads/%",)).fetchone()
+                backed_up_files = int(r["n"]) if r else 0
+        except Exception:  # noqa: BLE001  (table may not exist on older untouched schemas — that's fine)
+            backed_up_files = 0
+    out["files"] = len(files) or backed_up_files
     q = {"rm_entries": "SELECT count(*) AS n FROM {s}.rm_coils WHERE source='entry' AND status<>'reversed'",
          "work_orders": "SELECT count(*) AS n FROM {s}.work_orders WHERE status='posted'",
          "fg_entries": "SELECT count(*) AS n FROM {s}.fg_batches WHERE status='posted'",
@@ -343,7 +362,23 @@ def stats(sid: str) -> dict:
 
 def is_empty(sid: str) -> bool:
     s = stats(sid)
-    return s["files"] == 0 and s["changes"] == 0
+    if s["files"] or s["changes"]:
+        return False
+    # Never discard a session just because the host wiped its local disk: if its PostgreSQL schema still
+    # holds backed-up files or uploaded/synced RM coils, it holds real data and must be kept.
+    try:
+        with _raw_conn() as c:
+            try:
+                with c.transaction():
+                    r = c.execute(f'SELECT 1 AS x FROM "{schema_of(sid)}"."session_file_backups" LIMIT 1').fetchone()
+                    if r:
+                        return False
+            except Exception:  # noqa: BLE001  (older schema without table -> rollback sub-tx and check rm_coils)
+                pass
+            r = c.execute(f'SELECT 1 AS x FROM "{schema_of(sid)}"."rm_coils" LIMIT 1').fetchone()
+            return not bool(r)
+    except Exception:  # noqa: BLE001  (on uncertainty: never auto-drop a schema)
+        return False
 
 
 def public(s: dict, with_stats: bool = True) -> dict:
@@ -492,6 +527,11 @@ def copy_into_today(user: dict, source_id: str | None = None) -> dict:
 
 # ------------------------------------------------------------------ clean-up
 def _drop(sid: str, status: str):
+    try:
+        from . import persist
+        persist.cancel_pending(sid)
+    except Exception:  # noqa: BLE001
+        pass
     with _raw_conn() as c:
         c.execute(f'DROP SCHEMA IF EXISTS "{schema_of(sid)}" CASCADE')
         c.execute("UPDATE public.work_sessions SET status=%s, closed_at=coalesce(closed_at, now()) WHERE id=%s", (status, sid))

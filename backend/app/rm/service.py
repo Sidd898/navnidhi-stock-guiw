@@ -874,6 +874,14 @@ def _save_live_manifest(m: dict):
     tmp = d / ".manifest.json.tmp"
     tmp.write_text(json.dumps(m, indent=2, default=str), encoding="utf-8")
     os.replace(tmp, d / "manifest.json")
+    # Live workbooks (and any Excel-editor write-backs) live on local disk: schedule a debounced copy to Postgres.
+    try:
+        from .. import persist, workspace
+        sess = workspace.current()
+        if sess:
+            persist.schedule_sync(sess["id"], delay=6.0)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _live_lock(code: str) -> threading.Lock:

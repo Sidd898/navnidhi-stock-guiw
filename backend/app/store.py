@@ -10,7 +10,7 @@ import threading
 import uuid
 from datetime import datetime
 
-from . import workspace
+from . import persist, workspace
 
 _lock = threading.Lock()
 
@@ -52,6 +52,13 @@ def bump_version():
     """Invalidate cached dashboards (e.g. after a workbook was edited in the Excel editor)."""
     with _lock:
         _write(_read())
+    try:
+        from . import persist
+        sess = workspace.current()
+        if sess:
+            persist.schedule_sync(sess["id"], delay=5.0)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def version() -> int:
@@ -88,6 +95,12 @@ def save(filename: str, content: bytes, meta: dict, parsed: dict) -> tuple[dict,
                    sheets=parsed.get("sheets"), calc_date=parsed.get("calc_date"))
         m["files"][fid] = rec
         _write(m)
+        sid = workspace.require()["id"]
+        if replaced:
+            persist.delete_backups(sid, persist.relpaths_for_stored(replaced["stored"], replaced["id"]))
+        # Persist this uploaded workbook + parsed snapshot into PostgreSQL BEFORE reporting success,
+        # so it survives a Render sleep/restart even minutes after the upload.
+        persist.backup_file_sync(sid)
         return rec, replaced
 
 
@@ -105,6 +118,9 @@ def delete(fid: str) -> bool:
             return False
         _delete_files(f)
         _write(m)
+        sid = workspace.require()["id"]
+        persist.delete_backups(sid, persist.relpaths_for_stored(f["stored"], fid))
+        persist.sync_session_to_db(sid)   # refresh manifest.json backup so deleted file is never listed again
         return True
 
 
